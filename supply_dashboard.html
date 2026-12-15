@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>투자자별 수급강도 대시보드</title>
+  <style>
+    :root {
+      --bg: #f2f4f8;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --navy: #121926;
+      --navy-2: #1d2638;
+      --text: #111827;
+      --text-sub: #6b7280;
+      --text-muted: #9ca3af;
+      --border: #e5e7eb;
+      --yellow: #f7c600;
+      --buy: #e11d48;
+      --buy-soft: #fff1f2;
+      --sell: #1d4ed8;
+      --sell-soft: #eff6ff;
+      --gray-bar: #d8dee6;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.05);
+      --shadow-pill: 0 4px 14px rgba(15, 23, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding-bottom: 48px;
+    }
+
+    .app-shell {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .hero {
+      background: linear-gradient(180deg, var(--navy) 0%, var(--navy-2) 100%);
+      color: #ffffff;
+      padding: 22px 20px 38px;
+      position: relative;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hero-source {
+      font-size: 12px;
+      font-weight: 500;
+      color: #94a3b8;
+      letter-spacing: 0.02em;
+      margin-bottom: 4px;
+    }
+
+    .hero-title {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    .hero-meta {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #94a3b8;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-upload,
+    .btn-reset {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-upload:hover,
+    .btn-reset:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-reset {
+      display: none;
+      color: #fde68a;
+      border-color: rgba(253, 230, 138, 0.35);
+    }
+
+    .btn-reset.visible {
+      display: inline-flex;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+
+    /* Main Tabs */
+    .main-tabs-wrap {
+      padding: 0 16px;
+      margin-top: -22px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .main-tabs {
+      background: var(--surface);
+      border-radius: 999px;
+      padding: 5px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      box-shadow: var(--shadow-pill);
+    }
+
+    .main-tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 6px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .main-tab-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+    }
+
+    /* Content container */
+    .content {
+      padding: 14px 16px 0;
+    }
+
+    /* Investor sub-tabs */
+    .investor-bar {
+      background: var(--surface);
+      border-radius: 999px;
+      padding: 4px;
+      display: inline-flex;
+      gap: 4px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 14px;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    .investor-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .investor-btn.active {
+      background: var(--yellow);
+      color: #111827;
+    }
+
+    /* Period bar */
+    .sub-meta-line {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin: 2px 2px 10px;
+    }
+
+    .period-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .period-date {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-right: 4px;
+    }
+
+    .period-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-sub);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .period-btn.active {
+      border-color: #111827;
+      color: #111827;
+      font-weight: 700;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 18px 16px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .badge-type {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .badge-type.buy {
+      background: var(--buy-soft);
+      color: var(--buy);
+    }
+
+    .badge-type.sell {
+      background: var(--sell-soft);
+      color: var(--sell);
+    }
+
+    /* Sector tab sections */
+    .sector-group-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      margin: 14px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .sector-group-title.buy {
+      color: var(--buy);
+    }
+
+    .sector-group-title.sell {
+      color: var(--sell);
+    }
+
+    .sector-divider {
+      height: 1px;
+      background: #f1f5f9;
+      margin: 14px 0 10px;
+    }
+
+    .sector-row {
+      display: grid;
+      grid-template-columns: 22px 30px 1fr 82px;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 2px;
+      border-bottom: 1px solid #f8fafc;
+    }
+
+    .sector-row:last-child {
+      border-bottom: none;
+    }
+
+    .rank-num {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sector-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sector-icon.buy {
+      background: #fff1f2;
+      color: #e11d48;
+    }
+
+    .sector-icon.sell {
+      background: #eff6ff;
+      color: #2563eb;
+    }
+
+    .sector-name {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Summary Box */
+    .summary-box {
+      background: var(--surface-soft);
+      border: 1px solid #edf0f5;
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .summary-caption {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 10px;
+    }
+
+    .summary-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .sort-group {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .sort-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .sort-btn.active {
+      border-color: #111827;
+      color: #111827;
+      font-weight: 700;
+    }
+
+    .clear-filter-btn {
+      appearance: none;
+      border: none;
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .segment-bar {
+      display: flex;
+      gap: 2px;
+      height: 11px;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      background: #e5e7eb;
+    }
+
+    .segment-cell {
+      flex: 1;
+      height: 100%;
+    }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .sector-chip {
+      appearance: none;
+      border: 1px solid transparent;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.1s ease, box-shadow 0.15s ease;
+    }
+
+    .sector-chip:hover {
+      transform: translateY(-1px);
+    }
+
+    .sector-chip.selected {
+      box-shadow: 0 0 0 2px #111827;
+    }
+
+    .theme-heading {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin: 12px 0 8px;
+      font-weight: 600;
+    }
+
+    .theme-chip {
+      appearance: none;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      color: #4b5563;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .theme-chip.selected {
+      background: #111827 !important;
+      color: #ffffff !important;
+      border-color: #111827 !important;
+    }
+
+    /* Stock List */
+    .stock-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stock-row {
+      display: grid;
+      grid-template-columns: 4px 22px 1fr 82px;
+      gap: 10px;
+      align-items: center;
+      padding: 13px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .stock-row:last-child {
+      border-bottom: none;
+    }
+
+    .sector-stripe {
+      width: 4px;
+      height: 100%;
+      min-height: 46px;
+      border-radius: 999px;
+    }
+
+    .stock-main {
+      min-width: 0;
+    }
+
+    .stock-header-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 7px;
+    }
+
+    .stock-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .tag-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tag-theme {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      color: #4b5563;
+    }
+
+    .tag-headline {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      color: #c2410c;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: #eef2f6;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .bar-fill.buy {
+      background: linear-gradient(90deg, #ff9924 0%, #f4254a 100%);
+    }
+
+    .bar-fill.sell {
+      background: linear-gradient(90deg, #19e6f5 0%, #1c70ff 100%);
+    }
+
+    .stock-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .intensity-val {
+      font-size: 14px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .intensity-val.buy {
+      color: var(--buy);
+    }
+
+    .intensity-val.sell {
+      color: var(--sell);
+    }
+
+    .sparkline-svg {
+      display: block;
+      width: 74px;
+      height: 24px;
+      overflow: visible;
+    }
+
+    /* Empty state */
+    .empty-box {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-sub);
+    }
+
+    .empty-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .empty-desc {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-bottom: 14px;
+      line-height: 1.55;
+    }
+
+    .btn-primary-soft {
+      appearance: none;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #111827;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .btn-primary-soft:hover {
+      background: #f8fafc;
+    }
+
+    /* Footer */
+    .footer {
+      padding: 8px 18px 20px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: #111827;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 100;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <div id="metaSource" class="hero-source"></div>
+          <h1 class="hero-title">투자자별 수급강도</h1>
+          <div id="metaDates" class="hero-meta"></div>
+        </div>
+        <div class="hero-actions">
+          <button id="btnResetSample" class="btn-reset" type="button">샘플 복원</button>
+          <button id="btnLoadJson" class="btn-upload" type="button">JSON 불러오기</button>
+          <input id="jsonFileInput" class="hidden-input" type="file" accept=".json,application/json" />
+        </div>
+      </div>
+    </header>
+
+    <div class="main-tabs-wrap">
+      <nav class="main-tabs" aria-label="메인 탭">
+        <button class="main-tab-btn" data-tab="sector" type="button">업종별 수급강도</button>
+        <button class="main-tab-btn active" data-tab="buy" type="button">종목 매수강도</button>
+        <button class="main-tab-btn" data-tab="sell" type="button">종목 매도강도</button>
+      </nav>
+    </div>
+
+    <main id="mainContent" class="content"></main>
+
+    <footer id="footerNote" class="footer"></footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const SECTOR_PALETTE = [
+      { solid: "#e5484d", softBg: "#ffecec", text: "#c62828", border: "#f5b8ba" },
+      { solid: "#2b7de9", softBg: "#e9f2ff", text: "#1d5ec4", border: "#b3d1fa" },
+      { solid: "#1ea668", softBg: "#e6f7ef", text: "#157d4d", border: "#a9dfc5" },
+      { solid: "#e88b1e", softBg: "#fff3e0", text: "#b86209", border: "#f7cfa0" },
+      { solid: "#8b5cf6", softBg: "#f3eeff", text: "#6d28d9", border: "#d4c2fc" },
+      { solid: "#0ea5a4", softBg: "#e6f8f8", text: "#0f766e", border: "#a5e1e0" },
+      { solid: "#d9468f", softBg: "#fdecf4", text: "#b2286c", border: "#f3bad5" },
+    ];
+
+    const THEME_ACCENTS = [
+      { border: "#f3a6b6", text: "#c2255c", bg: "#fff5f7" },
+      { border: "#8dd3e8", text: "#0c7792", bg: "#f0fbfe" },
+      { border: "#c4b5fd", text: "#6d28d9", bg: "#f7f5ff" },
+      { border: "#f6c177", text: "#b45309", bg: "#fffaf0" },
+      { border: "#86efac", text: "#15803d", bg: "#f0fdf4" },
+    ];
+
+    // 참고 이미지(2026.12.14) 기반 초기 샘플 데이터
+    const SAMPLE_DATA = {
+      meta: {
+        source: "샘플 데이터 (참고 이미지 2026.12.14 기준)",
+        sectorStandard: "WI26 중분류",
+        sectorCount: 48,
+        baseDate: "2026.12.14",
+        updatedAt: "2026-12-14 20:39:21",
+        formula: "매수강도 = 투자자 순매수대금 ÷ 시가총액 기준 지표",
+      },
+      sectorSupply: {
+        기관: {
+          당일: {
+            buy: [
+              { rank: 1, sector: "생명과학", sparkline: [100, 99, 100, 98, 102, 105, 103, 106, 104, 105] },
+              { rank: 2, sector: "상사", sparkline: [100, 98, 97, 98, 99, 101, 103, 105, 104, 105] },
+              { rank: 3, sector: "통신장비", sparkline: [100, 99, 100, 101, 104, 106, 104, 107, 106, 108] },
+              { rank: 4, sector: "유틸리티", sparkline: [100, 98, 97, 99, 101, 100, 102, 103, 101, 104] },
+              { rank: 5, sector: "화학", sparkline: [100, 99, 98, 99, 101, 102, 104, 103, 105, 106] },
+              { rank: 6, sector: "화장품", sparkline: [100, 99, 101, 102, 103, 104, 105, 104, 105, 106] },
+              { rank: 7, sector: "전기제품", sparkline: [100, 98, 99, 102, 103, 104, 103, 105, 104, 105] },
+              { rank: 8, sector: "미디어", sparkline: [100, 102, 104, 103, 105, 106, 105, 104, 105, 106] },
+              { rank: 9, sector: "비철금속", sparkline: [100, 99, 98, 99, 101, 103, 104, 103, 105, 106] },
+              { rank: 10, sector: "전자제품", sparkline: [100, 99, 100, 101, 103, 102, 104, 105, 104, 105] },
+            ],
+            sell: [
+              { rank: 1, sector: "기타금융", sparkline: [100, 99, 100, 102, 104, 105, 104, 103, 104, 104] },
+              { rank: 2, sector: "호텔·레저서비스", sparkline: [100, 102, 101, 100, 101, 99, 98, 99, 97, 96] },
+              { rank: 3, sector: "완구·레저용품", sparkline: [100, 99, 100, 101, 102, 103, 102, 103, 104, 105] },
+              { rank: 4, sector: "기타유통", sparkline: [100, 99, 100, 101, 103, 104, 103, 105, 104, 105] },
+              { rank: 5, sector: "보험", sparkline: [100, 99, 98, 99, 100, 102, 101, 100, 99, 98] },
+              { rank: 6, sector: "담배", sparkline: [100, 101, 100, 99, 97, 96, 95, 94, 94, 93] },
+              { rank: 7, sector: "디스플레이패널", sparkline: [100, 98, 99, 101, 100, 102, 103, 102, 103, 103] },
+              { rank: 8, sector: "건설·건축제품·건축자재", sparkline: [100, 99, 98, 99, 100, 101, 100, 99, 98, 98] },
+              { rank: 9, sector: "디스플레이장비", sparkline: [100, 99, 98, 99, 101, 100, 99, 99, 98, 97] },
+              { rank: 10, sector: "철강", sparkline: [100, 99, 98, 99, 101, 102, 103, 104, 103, 104] },
+            ],
+          },
+          "5일 누적": { buy: [], sell: [] },
+        },
+        외국인: {
+          당일: {
+            buy: [
+              { rank: 1, sector: "완구·레저용품", sparkline: [100, 99, 100, 101, 102, 103, 102, 104, 104, 105] },
+              { rank: 2, sector: "기타유통", sparkline: [100, 99, 100, 101, 102, 104, 103, 105, 104, 105] },
+              { rank: 3, sector: "생명과학", sparkline: [100, 99, 100, 99, 102, 105, 103, 106, 104, 105] },
+              { rank: 4, sector: "미디어", sparkline: [100, 102, 104, 103, 105, 106, 105, 104, 105, 106] },
+              { rank: 5, sector: "호텔·레저서비스", sparkline: [100, 101, 100, 99, 100, 98, 97, 98, 97, 96] },
+              { rank: 6, sector: "디스플레이장비", sparkline: [100, 99, 98, 99, 100, 99, 98, 98, 97, 96] },
+              { rank: 7, sector: "제약", sparkline: [100, 99, 100, 101, 102, 104, 103, 105, 104, 106] },
+              { rank: 8, sector: "디스플레이패널", sparkline: [100, 99, 98, 100, 101, 102, 101, 103, 102, 103] },
+              { rank: 9, sector: "컴퓨터", sparkline: [100, 99, 99, 101, 102, 103, 102, 104, 104, 105] },
+              { rank: 10, sector: "통신장비", sparkline: [100, 99, 100, 101, 104, 106, 104, 107, 106, 108] },
+            ],
+            sell: [
+              { rank: 1, sector: "기계", sparkline: [100, 99, 100, 102, 103, 104, 103, 105, 104, 106] },
+              { rank: 2, sector: "증권", sparkline: [100, 99, 100, 101, 102, 103, 102, 104, 103, 105] },
+              { rank: 3, sector: "상사", sparkline: [100, 98, 97, 98, 99, 101, 103, 105, 104, 105] },
+              { rank: 4, sector: "자동차부품", sparkline: [100, 99, 100, 101, 102, 103, 102, 104, 103, 104] },
+              { rank: 5, sector: "철강", sparkline: [100, 99, 98, 99, 101, 102, 103, 104, 103, 104] },
+              { rank: 6, sector: "반도체", sparkline: [100, 99, 98, 99, 101, 100, 99, 98, 97, 97] },
+              { rank: 7, sector: "조선", sparkline: [100, 99, 100, 101, 102, 104, 103, 104, 105, 106] },
+              { rank: 8, sector: "복합기업", sparkline: [100, 99, 100, 101, 102, 103, 102, 104, 104, 105] },
+              { rank: 9, sector: "자동차", sparkline: [100, 99, 100, 101, 102, 103, 103, 104, 104, 105] },
+              { rank: 10, sector: "화장품", sparkline: [100, 99, 101, 102, 103, 104, 105, 104, 105, 106] },
+            ],
+          },
+          "5일 누적": { buy: [], sell: [] },
+        },
+      },
+      stockBuy: {
+        사모펀드: {
+          당일: [
+            { rank: 1, name: "지씨지놈", sector: "생명과학", themes: ["#유전체 진단"], headlineCount: 0, intensity: 1.45, sparkline: [100, 101, 99, 102, 106, 108, 107, 109, 111] },
+            { rank: 2, name: "에이엘로봇", sector: "기계", themes: ["#로봇", "#휴머노이드 부품"], headlineCount: 0, intensity: 1.29, sparkline: [100, 102, 101, 103, 104, 105, 107, 109, 110] },
+            { rank: 3, name: "진에어", sector: "운송", themes: ["#항공·여행"], headlineCount: 0, intensity: 1.03, sparkline: [100, 99, 100, 101, 102, 101, 103, 104, 108] },
+            { rank: 4, name: "원바이오젠", sector: "건강관리장비·서비스", themes: [], headlineCount: 0, intensity: 0.55, sparkline: [100, 99, 101, 103, 105, 104, 106, 105, 107] },
+            { rank: 5, name: "한국피아이엠", sector: "자동차부품", themes: ["#로봇", "#휴머노이드 부품"], headlineCount: 0, intensity: 0.55, sparkline: [100, 101, 100, 102, 103, 104, 105, 106, 108] },
+            { rank: 6, name: "유진로봇", sector: "기계", themes: ["#로봇"], headlineCount: 0, intensity: 0.48, sparkline: [100, 101, 104, 107, 105, 108, 106, 107, 109] },
+            { rank: 7, name: "카페24", sector: "소프트웨어", themes: ["#이커머스"], headlineCount: 0, intensity: 0.36, sparkline: [100, 101, 102, 103, 104, 105, 106, 107, 108] },
+            { rank: 8, name: "프로티나", sector: "생명과학", themes: ["#바이오"], headlineCount: 0, intensity: 0.30, sparkline: [100, 101, 103, 104, 106, 105, 107, 106, 108] },
+            { rank: 9, name: "와이즈버즈", sector: "미디어", themes: ["#광고"], headlineCount: 0, intensity: 0.29, sparkline: [100, 99, 100, 102, 103, 102, 104, 105, 106] },
+            { rank: 10, name: "액트로", sector: "핸드셋", themes: ["#스마트폰 부품"], headlineCount: 0, intensity: 0.26, sparkline: [100, 101, 102, 104, 103, 105, 106, 107, 108] },
+            { rank: 11, name: "달바글로벌", sector: "화장품", themes: ["#K-뷰티"], headlineCount: 0, intensity: 0.25, sparkline: [100, 101, 102, 101, 103, 104, 105, 106, 107] },
+            { rank: 12, name: "제주항공", sector: "운송", themes: ["#항공·여행"], headlineCount: 0, intensity: 0.22, sparkline: [100, 100, 101, 102, 103, 102, 104, 105, 106] },
+            { rank: 13, name: "쎄트렉아이", sector: "기타자본재", themes: ["#우주항공"], headlineCount: 0, intensity: 0.22, sparkline: [100, 101, 102, 103, 104, 105, 104, 106, 107] },
+            { rank: 14, name: "코난테크놀로지", sector: "소프트웨어", themes: ["#AI·LLM"], headlineCount: 0, intensity: 0.22, sparkline: [100, 100, 101, 102, 101, 103, 104, 106, 108] },
+            { rank: 15, name: "더블유씨피", sector: "전기제품", themes: ["#2차전지"], headlineCount: 0, intensity: 0.20, sparkline: [100, 101, 100, 102, 101, 103, 104, 105, 107] },
+            { rank: 16, name: "파이오링크", sector: "통신장비", themes: ["#보안"], headlineCount: 2, intensity: 0.18, sparkline: [100, 101, 101, 102, 103, 104, 105, 106, 107] },
+            { rank: 17, name: "지니너스", sector: "생명과학", themes: ["#유전체 진단", "#의료AI"], headlineCount: 0, intensity: 0.17, sparkline: [100, 101, 102, 101, 103, 104, 105, 106, 108] },
+            { rank: 18, name: "큐리옥스바이오시스템즈", sector: "생명과학", themes: ["#바이오 장비"], headlineCount: 0, intensity: 0.17, sparkline: [100, 98, 97, 99, 101, 98, 96, 97, 96] },
+            { rank: 19, name: "코세스", sector: "반도체", themes: ["#반도체 장비"], headlineCount: 0, intensity: 0.16, sparkline: [100, 99, 100, 101, 100, 98, 97, 96, 96] },
+            { rank: 20, name: "지니언스", sector: "소프트웨어", themes: ["#보안"], headlineCount: 2, intensity: 0.16, sparkline: [100, 101, 102, 103, 104, 105, 106, 108, 109] },
+          ],
+          "5일": [],
+          "20일": [],
+        },
+        연기금: { 당일: [], "5일": [], "20일": [] },
+        투신: { 당일: [], "5일": [], "20일": [] },
+        외국인: { 당일: [], "5일": [], "20일": [] },
+      },
+      stockSell: {
+        사모펀드: {
+          당일: [
+            { rank: 1, name: "인텔리빅스", sector: "소프트웨어", themes: ["#AI 영상분석", "#신규상장"], headlineCount: 0, intensity: -2.16, sparkline: [100, 99, 98, 99, 100, 101, 100, 102, 103] },
+            { rank: 2, name: "에이디테크놀로지", sector: "반도체", themes: ["#AI 반도체"], headlineCount: 0, intensity: -1.90, sparkline: [100, 99, 98, 100, 102, 101, 102, 101, 103] },
+            { rank: 3, name: "엑스게이트", sector: "소프트웨어", themes: ["#보안", "#양자보안"], headlineCount: 0, intensity: -0.94, sparkline: [100, 100, 101, 102, 103, 105, 106, 105, 107] },
+            { rank: 4, name: "케이사인", sector: "소프트웨어", themes: ["#보안"], headlineCount: 0, intensity: -0.78, sparkline: [100, 101, 102, 101, 103, 104, 105, 106, 107] },
+            { rank: 5, name: "한국정보인증", sector: "소프트웨어", themes: ["#보안"], headlineCount: 1, intensity: -0.66, sparkline: [100, 100, 101, 102, 103, 104, 105, 104, 106] },
+            { rank: 6, name: "큐리언트", sector: "제약", themes: ["#바이오"], headlineCount: 0, intensity: -0.53, sparkline: [100, 99, 101, 102, 104, 105, 106, 107, 106] },
+            { rank: 7, name: "아이티아이즈", sector: "소프트웨어", themes: [], headlineCount: 0, intensity: -0.50, sparkline: [100, 101, 100, 100, 99, 99, 98, 97, 94] },
+            { rank: 8, name: "아이씨티케이", sector: "통신장비", themes: ["#보안", "#양자보안"], headlineCount: 0, intensity: -0.48, sparkline: [100, 101, 102, 101, 103, 105, 106, 105, 107] },
+            { rank: 9, name: "엘티씨", sector: "반도체", themes: ["#반도체 소재"], headlineCount: 0, intensity: -0.30, sparkline: [100, 99, 100, 101, 102, 103, 104, 105, 106] },
+            { rank: 10, name: "솔트룩스", sector: "소프트웨어", themes: ["#AI·LLM"], headlineCount: 0, intensity: -0.30, sparkline: [100, 100, 101, 101, 102, 103, 104, 105, 107] },
+            { rank: 11, name: "아이티센글로벌", sector: "소프트웨어", themes: [], headlineCount: 0, intensity: -0.29, sparkline: [100, 101, 102, 101, 103, 104, 105, 104, 106] },
+            { rank: 12, name: "우리기술", sector: "기타자본재", themes: ["#원전"], headlineCount: 0, intensity: -0.29, sparkline: [100, 101, 100, 102, 103, 102, 104, 103, 105] },
+            { rank: 13, name: "티앤이코리아", sector: "기계", themes: [], headlineCount: 0, intensity: -0.29, sparkline: [100, 101, 100, 101, 102, 103, 104, 105, 106] },
+            { rank: 14, name: "멜콘", sector: "반도체", themes: [], headlineCount: 0, intensity: -0.28, sparkline: [100, 99, 98, 100, 101, 100, 102, 101, 102] },
+            { rank: 15, name: "씨어스", sector: "건강관리장비·서비스", themes: ["#의료AI"], headlineCount: 0, intensity: -0.28, sparkline: [100, 101, 102, 101, 103, 104, 105, 106, 107] },
+            { rank: 16, name: "대성하이텍", sector: "기계", themes: [], headlineCount: 0, intensity: -0.27, sparkline: [100, 101, 102, 102, 103, 104, 105, 106, 107] },
+            { rank: 17, name: "엑시콘", sector: "반도체", themes: ["#HBM"], headlineCount: 0, intensity: -0.24, sparkline: [100, 99, 100, 101, 102, 101, 102, 103, 104] },
+            { rank: 18, name: "코나아이", sector: "소프트웨어", themes: ["#스테이블코인"], headlineCount: 0, intensity: -0.22, sparkline: [100, 101, 102, 101, 103, 104, 105, 106, 107] },
+            { rank: 19, name: "애니플러스", sector: "미디어", themes: ["#콘텐츠"], headlineCount: 0, intensity: -0.22, sparkline: [100, 100, 101, 102, 103, 104, 103, 105, 106] },
+            { rank: 20, name: "동국제약", sector: "제약", themes: ["#제약"], headlineCount: 0, intensity: -0.21, sparkline: [100, 101, 102, 103, 104, 103, 105, 106, 107] },
+          ],
+          "5일": [],
+          "20일": [],
+        },
+        연기금: { 당일: [], "5일": [], "20일": [] },
+        투신: { 당일: [], "5일": [], "20일": [] },
+        외국인: { 당일: [], "5일": [], "20일": [] },
+      },
+    };
+
+    const state = {
+      data: SAMPLE_DATA,
+      isCustomData: false,
+      activeTab: "buy", // 'sector' | 'buy' | 'sell'
+      sectorPeriod: "당일",
+      investor: "사모펀드",
+      stockPeriod: "당일",
+      sortMode: "rank", // 'rank' | 'sector'
+      selectedSector: null,
+      selectedTheme: null,
+    };
+
+    let toastTimer = null;
+
+    function showToast(message) {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function buildSparklineSvg(values) {
+      if (!Array.isArray(values) || values.length < 2) {
+        return `<svg class="sparkline-svg" viewBox="0 0 74 24" aria-hidden="true"></svg>`;
+      }
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const span = max - min || 1;
+      const w = 70;
+      const h = 18;
+      const padX = 2;
+      const padY = 3;
+
+      const pts = values.map((v, i) => {
+        const x = padX + (i / (values.length - 1)) * w;
+        const y = padY + h - ((v - min) / span) * h;
+        return [x.toFixed(1), y.toFixed(1)];
+      });
+
+      const isUp = values[values.length - 1] >= values[0];
+      const stroke = isUp ? "#e11d48" : "#2563eb";
+      const last = pts[pts.length - 1];
+      const poly = pts.map((p) => `${p[0]},${p[1]}`).join(" ");
+
+      return `
+        <svg class="sparkline-svg" viewBox="0 0 74 24" aria-hidden="true">
+          <polyline fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${poly}" />
+          <circle cx="${last[0]}" cy="${last[1]}" r="2.2" fill="${stroke}" />
+        </svg>
+      `;
+    }
+
+    function getSectorIconSvg(sector) {
+      const s = String(sector || "");
+      if (s.includes("생명") || s.includes("제약") || s.includes("바이오")) {
+        return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.5 20.5 19 12a4.95 4.95 0 1 0-7-7L3.5 13.5a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>`;
+      }
+      if (s.includes("통신") || s.includes("미디어") || s.includes("컴퓨터")) {
+        return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>`;
+      }
+      if (s.includes("반도체") || s.includes("전기") || s.includes("전자") || s.includes("디스플레이")) {
+        return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 1v3m6-3v3M9 20v3m6-3v3M20 9h3m-3 6h3M1 9h3M1 15h3"/></svg>`;
+      }
+      if (s.includes("금융") || s.includes("보험") || s.includes("증권")) {
+        return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M4 10h16M5 6l7-3 7 3M6 10v8m4-8v8m4-8v8m4-8v8"/></svg>`;
+      }
+      if (s.includes("자동차") || s.includes("운송") || s.includes("유통") || s.includes("상사")) {
+        return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>`;
+      }
+      if (s.includes("화장품") || s.includes("화학")) {
+        return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/></svg>`;
+      }
+      return `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>`;
+    }
+
+    function renderHeaderAndFooter() {
+      const meta = state.data.meta || {};
+      document.getElementById("metaSource").textContent = meta.source || "KRX 수급 데이터";
+      document.getElementById("metaDates").innerHTML = `
+        <span>기준일 ${escapeHtml(meta.baseDate || "-")}</span>
+        <span>·</span>
+        <span>업데이트 ${escapeHtml(meta.updatedAt || "-")}</span>
+      `;
+      document.getElementById("btnResetSample").classList.toggle("visible", state.isCustomData);
+
+      document.getElementById("footerNote").textContent =
+        `(자료 : ${meta.source || "KRX"}) · ${meta.formula || "수급강도 = 투자자 순매수대금 ÷ 시가총액 기준 지표"} · ` +
+        `collect_supply_data.py로 생성한 data.json을 상단 [JSON 불러오기] 버튼으로 바로 적용할 수 있습니다.`;
+    }
+
+    function renderSectorTab() {
+      const meta = state.data.meta || {};
+      const supply = state.data.sectorSupply || {};
+      const periodKeys = ["당일", "5일 누적"];
+      const investors = Object.keys(supply).length ? Object.keys(supply) : ["기관", "외국인"];
+
+      const periodPills = periodKeys
+        .map(
+          (p) =>
+            `<button type="button" class="period-btn ${state.sectorPeriod === p ? "active" : ""}" data-sector-period="${escapeHtml(p)}">${escapeHtml(p)}</button>`
+        )
+        .join("");
+
+      const cardsHtml = investors
+        .map((inv) => {
+          const periodData = (supply[inv] && supply[inv][state.sectorPeriod]) || { buy: [], sell: [] };
+          const buyRows = periodData.buy || [];
+          const sellRows = periodData.sell || [];
+
+          if (!buyRows.length && !sellRows.length) {
+            return `
+              <section class="card">
+                <div class="card-header">
+                  <h2 class="card-title">${escapeHtml(inv)}</h2>
+                </div>
+                <div class="empty-box">
+                  <div class="empty-title">${escapeHtml(state.sectorPeriod)} 업종 데이터가 없습니다</div>
+                  <div class="empty-desc">collect_supply_data.py로 생성한 data.json을 불러오면 모든 기간 데이터가 표시됩니다.</div>
+                  <button type="button" class="btn-primary-soft" data-trigger-upload="1">JSON 파일 불러오기</button>
+                </div>
+              </section>
+            `;
+          }
+
+          const renderRows = (rows, side) =>
+            rows
+              .map(
+                (item, idx) => `
+                  <div class="sector-row">
+                    <span class="rank-num">${escapeHtml(item.rank ?? idx + 1)}</span>
+                    <span class="sector-icon ${side}">${getSectorIconSvg(item.sector)}</span>
+                    <span class="sector-name">${escapeHtml(item.sector)}</span>
+                    <div>${buildSparklineSvg(item.sparkline)}</div>
+                  </div>
+                `
+              )
+              .join("");
+
+          return `
+            <section class="card">
+              <div class="card-header">
+                <h2 class="card-title">${escapeHtml(inv)}</h2>
+              </div>
+              <div class="sector-group-title buy">↑ 매수강도 상위 업종</div>
+              <div>${renderRows(buyRows, "buy")}</div>
+              <div class="sector-divider"></div>
+              <div class="sector-group-title sell">↓ 매도강도 상위 업종</div>
+              <div>${renderRows(sellRows, "sell")}</div>
+            </section>
+          `;
+        })
+        .join("");
+
+      return `
+        <div class="sub-meta-line">
+          업종 데이터 업데이트 ${escapeHtml(meta.updatedAt || "-")} · ${escapeHtml(meta.sectorStandard || "업종 분류")} ${escapeHtml(meta.sectorCount || "-")}개 업종
+        </div>
+        <div class="period-row">${periodPills}</div>
+        ${cardsHtml}
+      `;
+    }
+
+    function renderStockTab(side) {
+      const isBuy = side === "buy";
+      const bucket = isBuy ? state.data.stockBuy || {} : state.data.stockSell || {};
+      const investors = Object.keys(bucket).length ? Object.keys(bucket) : ["사모펀드", "연기금", "투신", "외국인"];
+      if (!investors.includes(state.investor)) {
+        state.investor = investors[0];
+      }
+
+      const periodKeys = ["당일", "5일", "20일"];
+      const invButtons = investors
+        .map(
+          (inv) =>
+            `<button type="button" class="investor-btn ${state.investor === inv ? "active" : ""}" data-investor="${escapeHtml(inv)}">${escapeHtml(inv)}</button>`
+        )
+        .join("");
+
+      const periodButtons = periodKeys
+        .map(
+          (p) =>
+            `<button type="button" class="period-btn ${state.stockPeriod === p ? "active" : ""}" data-stock-period="${escapeHtml(p)}">${escapeHtml(p)}</button>`
+        )
+        .join("");
+
+      const rawRows = (bucket[state.investor] && bucket[state.investor][state.stockPeriod]) || [];
+      const meta = state.data.meta || {};
+
+      if (!rawRows.length) {
+        return `
+          <div class="investor-bar">${invButtons}</div>
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title">${escapeHtml(state.investor)}</h2>
+              <span class="badge-type ${side}">${isBuy ? "매수강도 상위 20" : "매도강도 상위 20"}</span>
+            </div>
+            <div class="period-row">
+              <span class="period-date">기준일 ${escapeHtml(meta.baseDate || "-")}</span>
+              ${periodButtons}
+            </div>
+            <div class="empty-box">
+              <div class="empty-title">${escapeHtml(state.investor)} · ${escapeHtml(state.stockPeriod)} 데이터가 비어 있습니다</div>
+              <div class="empty-desc">기본 샘플은 참고 이미지의 [사모펀드 · 당일] 기준 데이터만 포함합니다.<br/>collect_supply_data.py로 생성한 data.json을 불러오면 전체 투자자와 기간을 조회할 수 있습니다.</div>
+              <button type="button" class="btn-primary-soft" data-trigger-upload="1">JSON 파일 불러오기</button>
+            </div>
+          </section>
+        `;
+      }
+
+      // 1) 업종별 종목 수 집계 (2종목 이상 업종에 색상 배정)
+      const sectorCountMap = new Map();
+      rawRows.forEach((row) => {
+        const sec = row.sector || "기타";
+        sectorCountMap.set(sec, (sectorCountMap.get(sec) || 0) + 1);
+      });
+
+      const sortedSectors = Array.from(sectorCountMap.entries()).sort((a, b) => b[1] - a[1]);
+      const multiSectors = sortedSectors.filter(([, cnt]) => cnt >= 2);
+      const sectorStyleMap = new Map();
+      multiSectors.forEach(([sec], idx) => {
+        sectorStyleMap.set(sec, SECTOR_PALETTE[idx % SECTOR_PALETTE.length]);
+      });
+
+      const getSectorStyle = (sec) =>
+        sectorStyleMap.get(sec) || {
+          solid: "#cfd6e0",
+          softBg: "#edf1f5",
+          text: "#64748b",
+          border: "#e2e8f0",
+        };
+
+      // 2) 테마별 종목 수 집계
+      const themeCountMap = new Map();
+      rawRows.forEach((row) => {
+        (row.themes || []).forEach((t) => {
+          themeCountMap.set(t, (themeCountMap.get(t) || 0) + 1);
+        });
+      });
+      const sortedThemes = Array.from(themeCountMap.entries()).sort((a, b) => b[1] - a[1]);
+      const themeAccentMap = new Map();
+      sortedThemes
+        .filter(([, cnt]) => cnt >= 2)
+        .forEach(([t], idx) => {
+          themeAccentMap.set(t, THEME_ACCENTS[idx % THEME_ACCENTS.length]);
+        });
+
+      // 3) 20칸 분할 색상 막대 (업종 묶음 순)
+      const segmentCells = sortedSectors
+        .flatMap(([sec, cnt]) => {
+          const style = getSectorStyle(sec);
+          return Array.from({ length: cnt }, () => `<div class="segment-cell" style="background:${style.solid}" title="${escapeHtml(sec)}"></div>`);
+        })
+        .join("");
+
+      const sectorChipsHtml = sortedSectors
+        .map(([sec, cnt]) => {
+          const style = getSectorStyle(sec);
+          const isSelected = state.selectedSector === sec;
+          return `
+            <button type="button"
+              class="sector-chip ${isSelected ? "selected" : ""}"
+              style="background:${style.softBg};color:${style.text};border-color:${style.border}"
+              data-filter-sector="${escapeHtml(sec)}">
+              <span>${escapeHtml(sec)}</span>
+              <span>${cnt}</span>
+            </button>
+          `;
+        })
+        .join("");
+
+      const themeChipsHtml = sortedThemes
+        .map(([theme, cnt]) => {
+          const accent = themeAccentMap.get(theme);
+          const isSelected = state.selectedTheme === theme;
+          const inlineStyle = accent
+            ? `border-color:${accent.border};color:${accent.text};background:${accent.bg};`
+            : "";
+          return `
+            <button type="button"
+              class="theme-chip ${isSelected ? "selected" : ""}"
+              style="${inlineStyle}"
+              data-filter-theme="${escapeHtml(theme)}">
+              ${escapeHtml(theme)} ${cnt}
+            </button>
+          `;
+        })
+        .join("");
+
+      // 4) 필터링 & 정렬
+      let displayRows = rawRows.slice();
+      if (state.selectedSector) {
+        displayRows = displayRows.filter((r) => (r.sector || "기타") === state.selectedSector);
+      }
+      if (state.selectedTheme) {
+        displayRows = displayRows.filter((r) => (r.themes || []).includes(state.selectedTheme));
+      }
+
+      if (state.sortMode === "sector") {
+        const orderMap = new Map(sortedSectors.map(([sec], idx) => [sec, idx]));
+        displayRows.sort((a, b) => {
+          const oa = orderMap.get(a.sector || "기타") ?? 999;
+          const ob = orderMap.get(b.sector || "기타") ?? 999;
+          if (oa !== ob) return oa - ob;
+          return (a.rank ?? 0) - (b.rank ?? 0);
+        });
+      } else {
+        displayRows.sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
+      }
+
+      const maxAbs = Math.max(...rawRows.map((r) => Math.abs(Number(r.intensity) || 0)), 0.01);
+
+      const listHtml = displayRows.length
+        ? displayRows
+            .map((item) => {
+              const sec = item.sector || "기타";
+              const secStyle = getSectorStyle(sec);
+              const val = Number(item.intensity) || 0;
+              const pct = Math.max(6, Math.min(100, (Math.abs(val) / maxAbs) * 100));
+              const formattedVal = `${val > 0 ? "+" : ""}${val.toFixed(2)}`;
+
+              const themeTags = (item.themes || [])
+                .map((t) => {
+                  const accent = themeAccentMap.get(t);
+                  const styleStr = accent
+                    ? `border-color:${accent.border};color:${accent.text};background:${accent.bg};`
+                    : "";
+                  return `<span class="tag-pill tag-theme" style="${styleStr}">${escapeHtml(t)}</span>`;
+                })
+                .join("");
+
+              const headlineTag =
+                item.headlineCount && Number(item.headlineCount) > 0
+                  ? `<span class="tag-pill tag-headline">헤드라인 ${escapeHtml(item.headlineCount)}</span>`
+                  : "";
+
+              return `
+                <article class="stock-row">
+                  <div class="sector-stripe" style="background:${secStyle.solid}"></div>
+                  <div class="rank-num">${escapeHtml(item.rank)}</div>
+                  <div class="stock-main">
+                    <div class="stock-header-line">
+                      <span class="stock-name">${escapeHtml(item.name)}</span>
+                      <span class="tag-pill" style="background:${secStyle.softBg};color:${secStyle.text}">${escapeHtml(sec)}</span>
+                      ${themeTags}
+                      ${headlineTag}
+                    </div>
+                    <div class="bar-track">
+                      <div class="bar-fill ${side}" style="width:${pct.toFixed(1)}%"></div>
+                    </div>
+                  </div>
+                  <div class="stock-right">
+                    ${buildSparklineSvg(item.sparkline)}
+                    <span class="intensity-val ${side}">${formattedVal}</span>
+                  </div>
+                </article>
+              `;
+            })
+            .join("")
+        : `
+          <div class="empty-box">
+            <div class="empty-title">선택한 필터에 해당하는 종목이 없습니다</div>
+            <button type="button" class="btn-primary-soft" data-clear-filter="1">필터 초기화</button>
+          </div>
+        `;
+
+      const hasFilter = Boolean(state.selectedSector || state.selectedTheme);
+
+      return `
+        <div class="investor-bar">${invButtons}</div>
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">${escapeHtml(state.investor)}</h2>
+            <span class="badge-type ${side}">${isBuy ? `매수강도 상위 ${rawRows.length}` : `매도강도 상위 ${rawRows.length}`}</span>
+          </div>
+          <div class="period-row">
+            <span class="period-date">기준일 ${escapeHtml(meta.baseDate || "-")}</span>
+            ${periodButtons}
+          </div>
+
+          <div class="summary-box">
+            <div class="summary-caption">업종 구성 · 같은 색 = 같은 업종 (${multiSectors.length}개 업종에 2종목 이상)</div>
+            <div class="summary-controls">
+              <div class="sort-group">
+                <button type="button" class="sort-btn ${state.sortMode === "rank" ? "active" : ""}" data-sort-mode="rank">순위순</button>
+                <button type="button" class="sort-btn ${state.sortMode === "sector" ? "active" : ""}" data-sort-mode="sector">업종별 묶기</button>
+              </div>
+              ${hasFilter ? `<button type="button" class="clear-filter-btn" data-clear-filter="1">필터 해제</button>` : ""}
+            </div>
+            <div class="segment-bar">${segmentCells}</div>
+            <div class="chip-group">${sectorChipsHtml}</div>
+            ${
+              sortedThemes.length
+                ? `
+                  <div class="theme-heading">테마 구성</div>
+                  <div class="chip-group">${themeChipsHtml}</div>
+                `
+                : ""
+            }
+          </div>
+
+          <div class="stock-list">${listHtml}</div>
+        </section>
+      `;
+    }
+
+    function render() {
+      renderHeaderAndFooter();
+
+      document.querySelectorAll(".main-tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === state.activeTab);
+      });
+
+      const main = document.getElementById("mainContent");
+      if (state.activeTab === "sector") {
+        main.innerHTML = renderSectorTab();
+      } else {
+        main.innerHTML = renderStockTab(state.activeTab);
+      }
+    }
+
+    function handleJsonUpload(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "{}"));
+          if (!parsed || typeof parsed !== "object" || (!parsed.stockBuy && !parsed.sectorSupply && !parsed.stockSell)) {
+            showToast("올바른 수급강도 JSON 형식이 아닙니다.");
+            return;
+          }
+          state.data = parsed;
+          state.isCustomData = true;
+          state.selectedSector = null;
+          state.selectedTheme = null;
+          render();
+          showToast(`${file.name} 데이터를 불러왔습니다.`);
+        } catch (err) {
+          showToast("JSON 파싱 오류: 파일 형식을 확인해 주세요.");
+        }
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    // Event bindings
+    document.querySelector(".main-tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".main-tab-btn");
+      if (!btn) return;
+      state.activeTab = btn.dataset.tab;
+      state.selectedSector = null;
+      state.selectedTheme = null;
+      render();
+    });
+
+    document.getElementById("btnLoadJson").addEventListener("click", () => {
+      document.getElementById("jsonFileInput").click();
+    });
+
+    document.getElementById("jsonFileInput").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      handleJsonUpload(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("btnResetSample").addEventListener("click", () => {
+      state.data = SAMPLE_DATA;
+      state.isCustomData = false;
+      state.selectedSector = null;
+      state.selectedTheme = null;
+      render();
+      showToast("기본 샘플 데이터로 복원했습니다.");
+    });
+
+    document.getElementById("mainContent").addEventListener("click", (e) => {
+      const secPeriodBtn = e.target.closest("[data-sector-period]");
+      if (secPeriodBtn) {
+        state.sectorPeriod = secPeriodBtn.dataset.sectorPeriod;
+        render();
+        return;
+      }
+
+      const invBtn = e.target.closest("[data-investor]");
+      if (invBtn) {
+        state.investor = invBtn.dataset.investor;
+        state.selectedSector = null;
+        state.selectedTheme = null;
+        render();
+        return;
+      }
+
+      const stockPeriodBtn = e.target.closest("[data-stock-period]");
+      if (stockPeriodBtn) {
+        state.stockPeriod = stockPeriodBtn.dataset.stockPeriod;
+        state.selectedSector = null;
+        state.selectedTheme = null;
+        render();
+        return;
+      }
+
+      const sortBtn = e.target.closest("[data-sort-mode]");
+      if (sortBtn) {
+        state.sortMode = sortBtn.dataset.sortMode;
+        render();
+        return;
+      }
+
+      const sectorChip = e.target.closest("[data-filter-sector]");
+      if (sectorChip) {
+        const sec = sectorChip.dataset.filterSector;
+        state.selectedSector = state.selectedSector === sec ? null : sec;
+        render();
+        return;
+      }
+
+      const themeChip = e.target.closest("[data-filter-theme]");
+      if (themeChip) {
+        const theme = themeChip.dataset.filterTheme;
+        state.selectedTheme = state.selectedTheme === theme ? null : theme;
+        render();
+        return;
+      }
+
+      if (e.target.closest("[data-clear-filter]")) {
+        state.selectedSector = null;
+        state.selectedTheme = null;
+        render();
+        return;
+      }
+
+      if (e.target.closest("[data-trigger-upload]")) {
+        document.getElementById("jsonFileInput").click();
+      }
+    });
+
+    async function loadLatestData() {
+      if (window.location.protocol !== "http:" && window.location.protocol !== "https:") {
+        return;
+      }
+      try {
+        const res = await fetch(`./data/data.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const parsed = await res.json();
+        if (
+          !state.isCustomData &&
+          parsed &&
+          typeof parsed === "object" &&
+          (parsed.stockBuy || parsed.sectorSupply || parsed.stockSell)
+        ) {
+          state.data = parsed;
+          render();
+        }
+      } catch (err) {
+        // data/data.json이 없거나 네트워크 불가 시 기본 샘플 데이터 유지
+      }
+    }
+
+    render();
+    loadLatestData();
+  </script>
+</body>
+</html>
