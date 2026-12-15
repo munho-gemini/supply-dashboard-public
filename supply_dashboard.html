@@ -76,6 +76,27 @@
       font-weight: 800;
       letter-spacing: -0.02em;
       line-height: 1.25;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sample-badge {
+      display: none;
+      align-items: center;
+      background: #fde68a;
+      color: #92400e;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.01em;
+      line-height: 1.2;
+    }
+
+    .sample-badge.visible {
+      display: inline-flex;
     }
 
     .hero-meta {
@@ -680,7 +701,7 @@
       <div class="hero-top">
         <div>
           <div id="metaSource" class="hero-source"></div>
-          <h1 class="hero-title">투자자별 수급강도</h1>
+          <h1 class="hero-title"><span>투자자별 수급강도</span><span id="sampleBadge" class="sample-badge visible">샘플</span></h1>
           <div id="metaDates" class="hero-meta"></div>
         </div>
         <div class="hero-actions">
@@ -861,6 +882,7 @@
 
     const state = {
       data: SAMPLE_DATA,
+      isSampleData: true,
       isCustomData: false,
       activeTab: "buy", // 'sector' | 'buy' | 'sell'
       sectorPeriod: "당일",
@@ -953,6 +975,7 @@
         <span>업데이트 ${escapeHtml(meta.updatedAt || "-")}</span>
       `;
       document.getElementById("btnResetSample").classList.toggle("visible", state.isCustomData);
+      document.getElementById("sampleBadge").classList.toggle("visible", state.isSampleData);
 
       document.getElementById("footerNote").textContent =
         `(자료 : ${meta.source || "KRX"}) · ${meta.formula || "수급강도 = 투자자 순매수대금 ÷ 시가총액 기준 지표"} · ` +
@@ -1300,6 +1323,7 @@
             return;
           }
           state.data = parsed;
+          state.isSampleData = false;
           state.isCustomData = true;
           state.selectedSector = null;
           state.selectedTheme = null;
@@ -1334,6 +1358,7 @@
 
     document.getElementById("btnResetSample").addEventListener("click", () => {
       state.data = SAMPLE_DATA;
+      state.isSampleData = true;
       state.isCustomData = false;
       state.selectedSector = null;
       state.selectedTheme = null;
@@ -1417,6 +1442,7 @@
           (parsed.stockBuy || parsed.sectorSupply || parsed.stockSell)
         ) {
           state.data = parsed;
+          state.isSampleData = false;
           render();
         }
       } catch (err) {
